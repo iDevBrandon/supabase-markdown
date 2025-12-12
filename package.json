@@ -1,0 +1,60 @@
+{
+  "name": "supabase-markdown",
+  "version": "1.0.0",
+  "description": "Generate beautiful Mermaid ERD diagrams and markdown documentation from your Supabase database.types.ts file",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "scripts": {
+    "build": "rimraf lib && tsc",
+    "dev": "rimraf lib && tsc --watch",
+    "test": "vitest",
+    "test:cov": "vitest run --coverage",
+    "lint": "echo 'Skipping lint for now'",
+    "format": "prettier --write src",
+    "prepublishOnly": "npm run build"
+  },
+  "bin": {
+    "supabase-markdown": "./lib/cli.js"
+  },
+  "keywords": [
+    "supabase",
+    "typescript",
+    "markdown",
+    "types",
+    "database",
+    "erd",
+    "mermaid",
+    "documentation",
+    "generator"
+  ],
+  "author": "Brandon Ha",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/idevbrandon/supabase-markdown"
+  },
+  "bugs": {
+    "url": "https://github.com/idevbrandon/supabase-markdown/issues"
+  },
+  "homepage": "https://github.com/idevbrandon/supabase-markdown",
+  "files": [
+    "lib",
+    "src",
+    "README.md"
+  ],
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "@vitest/coverage-v8": "^2.0.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.0.0",
+    "rimraf": "^6.0.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.0.0"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1"
+  }
+}
