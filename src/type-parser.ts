@@ -1,6 +1,6 @@
-import * as ts from 'typescript';
 import * as fs from 'fs';
 import * as path from 'path';
+import * as ts from 'typescript';
 
 export interface ColumnInfo {
   name: string;
@@ -97,8 +97,12 @@ function extractTablesFromSchema(
     if (ts.isPropertySignature(member) && member.name && ts.isIdentifier(member.name)) {
       const propertyName = member.name.text;
 
-      // Look for the Tables property
-      if (propertyName === 'Tables' && member.type && ts.isTypeLiteralNode(member.type)) {
+      // Look for the Tables or Views property
+      if (
+        (propertyName === 'Tables' || propertyName === 'Views') &&
+        member.type &&
+        ts.isTypeLiteralNode(member.type)
+      ) {
         extractTables(schemaName, member.type, tables);
       }
     }

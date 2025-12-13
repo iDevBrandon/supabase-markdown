@@ -64,10 +64,6 @@ export function generateERDDiagram(schema: DatabaseSchema): string {
 
   lines.push('# Database ERD\n');
   lines.push('```mermaid');
-  lines.push('---');
-  lines.push('config:');
-  lines.push('  layout: dagre');
-  lines.push('---');
   lines.push('erDiagram');
   lines.push('    direction LR\n');
 
