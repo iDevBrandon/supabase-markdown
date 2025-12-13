@@ -84,12 +84,19 @@ export function generateERDDiagram(schema: DatabaseSchema): string {
     });
   });
 
+  // Helper to generate unique node ID for a table
+  const getNodeId = (schemaName: string, tableName: string) => {
+    // Replace non-alphanumeric characters with underscore to be safe for Mermaid
+    return `${schemaName}_${tableName}`.replace(/[^a-zA-Z0-9_]/g, '_');
+  };
+
   // Generate table definitions with simplified format
   allTables.forEach((table) => {
-    // Use simple table name without schema prefix for cleaner ERD
-    const tableName = table.name;
+    const nodeId = getNodeId(table.schema, table.name);
+    // Note: using entity name with alias if needed, currently mermaid doesn't support "Node as Label" well in ERD
+    // so we just use the nodeId as the entity name.
 
-    lines.push(`    ${tableName} {`);
+    lines.push(`    ${nodeId} {`);
 
     table.columns.forEach((column) => {
       const type = 'string'; // Simplify all types to 'string' for cleaner ERD
@@ -114,12 +121,29 @@ export function generateERDDiagram(schema: DatabaseSchema): string {
   const processedRelationships = new Set<string>();
 
   allRelationships.forEach(({ table, rel }) => {
-    const sourceTable = table.name;
-    const targetTable = rel.referencedRelation;
+    const sourceNodeId = getNodeId(table.schema, table.name);
+
+    // Parse referencedRelation which is "schema.table" or just "table"
+    let targetSchema: string;
+    let targetTableName: string;
+
+    if (rel.referencedRelation.includes('.')) {
+      const parts = rel.referencedRelation.split('.');
+      targetSchema = parts[0];
+      targetTableName = parts[1];
+    } else {
+      // Logic: if no schema provided, usually means same schema
+      targetSchema = table.schema;
+      targetTableName = rel.referencedRelation;
+    }
+
+    if (!targetSchema || !targetTableName) return; // Skip invalid refs
+
+    const targetNodeId = getNodeId(targetSchema, targetTableName);
     const fkColumn = rel.columns[0]; // Use first column for the relationship label
 
     // Create a unique key for this relationship to avoid duplicates
-    const relKey = `${sourceTable}-${targetTable}-${fkColumn}`;
+    const relKey = `${sourceNodeId}-${targetNodeId}-${fkColumn}`;
 
     if (!processedRelationships.has(relKey)) {
       processedRelationships.add(relKey);
@@ -130,7 +154,7 @@ export function generateERDDiagram(schema: DatabaseSchema): string {
       const isOptional = table.columns.find((c) => c.name === fkColumn)?.nullable;
       const cardinality = isOptional ? '}|..o{' : '||--o{';
 
-      lines.push(`    ${sourceTable} ${cardinality} ${targetTable} : ${fkColumn}`);
+      lines.push(`    ${sourceNodeId} ${cardinality} ${targetNodeId} : ${fkColumn}`);
     }
   });
 

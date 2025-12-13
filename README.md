@@ -6,15 +6,6 @@
 
 Generate beautiful Mermaid ERD diagrams and markdown documentation from your Supabase `database.types.ts` file.
 
-## Features
-
-- 📊 **Mermaid ERD Diagrams** - Automatically generate visual database diagrams
-- 📚 **Schema Documentation** - Detailed markdown docs for all tables and relationships
-- 🎯 **Multi-Schema Support** - Works with multiple schemas (business, omx, public, etc.)
-- 🔄 **Type-Safe** - Parses TypeScript types directly from generated files
-- 🚀 **Zero Config** - Works out of the box with Supabase CLI generated types
-- 📋 **Complete** - Includes tables, columns, types, nullability, and relationships
-
 ## Installation
 
 ```bash
@@ -24,6 +15,82 @@ pnpm add -D supabase-markdown
 
 yarn add -D supabase-markdown
 ```
+
+## Features
+
+- 📊 **Mermaid ERD Diagrams** - Automatically generate visual database diagrams
+- 📚 **Schema Documentation** - Detailed markdown docs for all tables and relationships
+- 🎯 **Multi-Schema Support** - Works with multiple schemas (business, omx, public, etc.)
+- 🔄 **Type-Safe** - Parses TypeScript types directly from generated files
+- 🚀 **Zero Config** - Works out of the box with Supabase CLI generated types
+- 📋 **Complete** - Includes tables, columns, types, nullability, and relationships
+- 🔗 **Enhanced FK Support** - Optionally inspects database for system relationships (e.g. `auth.users`)
+
+## Example Output
+
+### Mermaid ERD Diagram
+
+```mermaid
+erDiagram
+    ecommerce_orders {
+        json details
+        varchar created_at
+        varchar id PK
+        varchar user_id "NOT NULL"
+    }
+    ecommerce_products {
+        varchar id PK
+        varchar name "NOT NULL"
+        varchar order_id "NOT NULL"
+        varchar status
+    }
+    orders ||--o{ ecommerce_products : "order_id"
+```
+
+### Schema Documentation
+
+```markdown
+## Schema: `ecommerce`
+
+### products
+
+#### Columns
+
+| Column   | Type   | Nullable |
+| -------- | ------ | -------- |
+| id       | string | ✗        |
+| name     | string | ✗        |
+| order_id | string | ✗        |
+| status   | string | ✓        |
+
+#### Relationships
+
+| Foreign Key            | Column(s) | References | Type        |
+| ---------------------- | --------- | ---------- | ----------- |
+| products_order_id_fkey | order_id  | orders.id  | One-to-Many |
+```
+
+## Enhanced Foreign Key Extraction
+
+By default, `supabase-markdown` generates relationships solely from `database.types.ts`. However, some relationships (especially to system schemas like `auth` or cross-schema foreign keys) might be missing from the generated types.
+
+To include these missing relationships, you can provide database credentials. The tool follows this priority:
+
+1.  **Direct Database Connection (Recommended)**
+    - Provides the most complete results, including `auth`, `storage`, and other system schemas.
+    - usage: `DATABASE_URL=postgres://... npx supabase-markdown`
+    - or flag: `npx supabase-markdown --db-url "postgres://..."`
+
+    > [!TIP]
+    > If you encounter `ENOTFOUND` or connection errors (common with IPv6-only databases on AWS), use the **Transaction** or **Session** pooler connection string instead of the direct connection string.
+
+2.  **Supabase API (Fallback)**
+    - Uses `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+    - Only finds relationships in _exposed_ schemas (usually `public`).
+    - Does NOT require a direct connection, but is less powerful.
+
+3.  **Manual Relations**
+    - Create a `manualRelations.json` file in your project root to manually define missing links.
 
 ## Quick Start
 
@@ -67,133 +134,6 @@ After running the generator, you'll find:
 - **`database-schema.md`** - Detailed documentation of your database schema
 
 Or a single combined file if you specified a `.md` output file.
-
-## Example Output
-
-### Mermaid ERD Diagram
-
-```mermaid
-erDiagram
-    business_teams {
-        json contact_info
-        varchar created_at
-        varchar id PK
-        varchar name "NOT NULL"
-    }
-    business_campaigns {
-        varchar id PK
-        varchar name "NOT NULL"
-        varchar team_id "NOT NULL"
-        varchar status
-    }
-    teams ||--o{ business_campaigns : "team_id"
-```
-
-### Schema Documentation
-
-```markdown
-## Schema: `business`
-
-### campaigns
-
-#### Columns
-
-| Column  | Type   | Nullable |
-| ------- | ------ | -------- |
-| id      | string | ✗        |
-| name    | string | ✗        |
-| team_id | string | ✗        |
-| status  | string | ✓        |
-
-#### Relationships
-
-| Foreign Key            | Column(s) | References | Type        |
-| ---------------------- | --------- | ---------- | ----------- |
-| campaigns_team_id_fkey | team_id   | teams.id   | One-to-Many |
-```
-
-## CLI Options
-
-```bash
-supabase-markdown [options]
-
-Options:
-  -t, --types-file <path>   Path to database.types.ts file (default: ./database.types.ts)
-  -o, --output <path>       Output directory or file path (default: ./docs)
-  -h, --help                Show help message
-```
-
-## Programmatic Usage
-
-You can also use supabase-markdown programmatically in your Node.js scripts:
-
-```typescript
-import {
-  parseDatabaseTypes,
-  generateERDDiagram,
-  generateMarkdownDocumentation,
-} from 'supabase-markdown';
-
-// Parse the database types file
-const schema = parseDatabaseTypes('./database.types.ts');
-
-// Generate ERD diagram
-const erdMarkdown = generateERDDiagram(schema);
-
-// Generate schema documentation
-const schemaDoc = generateMarkdownDocumentation(schema);
-
-// Or generate complete overview
-import { generateCompleteOverview } from 'supabase-markdown';
-const completeDoc = generateCompleteOverview(schema);
-```
-
-## Workflow Integration
-
-### Development Workflow
-
-Add to your `package.json` scripts:
-
-```json
-{
-  "scripts": {
-    "db:types": "supabase gen types typescript --local > database.types.ts",
-    "db:docs": "supabase-markdown",
-    "db:update": "npm run db:types && npm run db:docs"
-  }
-}
-```
-
-### CI/CD Integration
-
-```yaml
-# .github/workflows/update-docs.yml
-name: Update Database Documentation
-on:
-  push:
-    paths:
-      - 'supabase/migrations/**'
-
-jobs:
-  update-docs:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
-      - run: npm ci
-      - run: npx supabase gen types typescript --local > database.types.ts
-      - run: npx supabase-markdown
-      - uses: stefanzweifel/git-auto-commit-action@v4
-        with:
-          commit_message: 'docs: update database documentation'
-```
-
-## How It Works
-
-1. **TypeScript Parsing**: Uses the TypeScript Compiler API to parse your `database.types.ts` file
-2. **Schema Extraction**: Extracts all schemas, tables, columns, and relationships from the `Database` type
-3. **Mermaid Generation**: Creates Mermaid ERD syntax with proper table definitions and relationships
-4. **Documentation**: Generates detailed markdown documentation with tables and relationship info
 
 ## Multi-Schema Support
 

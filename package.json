@@ -1,6 +1,6 @@
 {
   "name": "supabase-markdown",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Generate beautiful Mermaid ERD diagrams and markdown documentation from your Supabase database.types.ts file",
   "main": "lib/index.js",
   "types": "lib/index.d.ts",
@@ -55,6 +55,9 @@
     "vitest": "^2.0.0"
   },
   "dependencies": {
-    "dotenv": "^16.6.1"
+    "@supabase/supabase-js": "^2.87.1",
+    "@types/pg": "^8.16.0",
+    "dotenv": "^16.6.1",
+    "pg": "^8.16.3"
   }
 }
