@@ -205,7 +205,23 @@ function enhanceSchemaWithForeignKeys(
   // Create a map of additional relationships by source table
   const relationshipsByTable = new Map<string, Map<string, any[]>>();
 
+  // Helper to check if a table exists in the original schema (defined in types file)
+  const isTableInTypes = (s: string, t: string) => {
+    return schema.schemas.get(s)?.some((table) => table.name === t) ?? false;
+  };
+
   pgForeignKeys.forEach((fk) => {
+    // FILTER: Only include relationship if at least one side is a table defined in our types.
+    // This prunes purely internal system relationships (e.g. auth.sessions -> auth.users)
+    // unless they are explicitly in the types file.
+    const isSourceInTypes = isTableInTypes(fk.source_schema, fk.source_table);
+    const isTargetInTypes = isTableInTypes(fk.target_schema, fk.target_table);
+
+    if (!isSourceInTypes && !isTargetInTypes) {
+      // Skip if neither side is in our project types
+      return;
+    }
+
     // Ensure both source and target tables exist in our schema
     // This handles system tables (auth.users) or other schemas not in database.types.ts
     ensureTableExists(fk.source_schema, fk.source_table);
